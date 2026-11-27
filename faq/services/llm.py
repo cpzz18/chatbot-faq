@@ -15,6 +15,7 @@ from faq.services.cache import (
     set_cached_llm_reply,
     set_preferred_model,
 )
+from faq.services.classifier import predict_query_category
 
 logger = logging.getLogger(__name__)
 
@@ -136,9 +137,9 @@ _BROWSER_USER_AGENT = (
 )
 
 NO_CONTEXT_REPLY = (
-    "Maaf, informasi yang Anda tanyakan belum tersedia di basis pengetahuan FAQ Prodi TI "
-    "(cakupan: Profil Prodi TI, Praktikum Lab, Magang/PKL, dan Layanan Akademik). "
-    "Silakan tanyakan topik seputar hal tersebut atau hubungi Admin/Koordinator Prodi TI PNM."
+    "Maaf, pertanyaan Anda berada di luar cakupan dataset FAQ Kesehatan Mental Kaggle "
+    "(cakupan: konsep gangguan mental, gejala, terapi & pengobatan, dukungan diri/krisis, dan adiksi zat). "
+    "Silakan tanyakan topik seputar kesehatan mental atau hubungi tenaga profesional bila membutuhkan bantuan medis."
 )
 
 
@@ -227,14 +228,50 @@ def resolve_api_credentials(
     return "", detect_provider("", provider)
 
 
+_CRISIS_MARKERS = (
+    "bunuh diri",
+    "ingin mati",
+    "menyakiti diri",
+    "suicide",
+    "self-harm",
+    "self harm",
+    "kill myself",
+    "end my life",
+    "#1337085",
+)
+
+
+def _is_crisis_topic(query: str, retrieved_faqs: list[dict]) -> bool:
+    haystack = " ".join(
+        [
+            query or "",
+            *(item.get("question", "") for item in retrieved_faqs),
+            *(item.get("question_en", "") for item in retrieved_faqs),
+            *(item.get("source", "") for item in retrieved_faqs),
+        ]
+    ).lower()
+    return any(marker in haystack for marker in _CRISIS_MARKERS)
+
+
+def _truncate_excerpt(text: str, max_chars: int = 320) -> str:
+    compact = " ".join((text or "").split())
+    if len(compact) <= max_chars:
+        return compact
+    return compact[:max_chars].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+
+
 def _format_sources(retrieved_faqs: list[dict]) -> list[dict]:
     return [
         {
             "id": item["id"],
             "question": item["question"],
+            "question_en": item.get("question_en", ""),
             "category": item["category"],
             "source": item["source"],
             "score": item["score"],
+            "tfidf_score": item.get("tfidf_score", item["score"]),
+            "bm25_score": item.get("bm25_score", 0.0),
+            "excerpt": _truncate_excerpt(item.get("answer", "")),
         }
         for item in retrieved_faqs
     ]
@@ -273,9 +310,10 @@ def _build_rag_prompt(
 ) -> str:
     context_blocks = []
     for idx, item in enumerate(retrieved_faqs, start=1):
+        en_label = f" | Asli EN: {item['question_en']}" if item.get("question_en") else ""
         context_blocks.append(
             f"[FAQ #{idx}] ({item['category']} | Sumber: {item['source']})\n"
-            f"Pertanyaan: {item['question']}\n"
+            f"Pertanyaan: {item['question']}{en_label}\n"
             f"Jawaban: {item['answer']}"
         )
     context_text = "\n\n".join(context_blocks)
@@ -290,13 +328,13 @@ def _build_rag_prompt(
         history_text = "Riwayat percakapan singkat:\n" + "\n".join(lines) + "\n\n"
 
     return (
-        "Kamu adalah asisten FAQ resmi Program Studi Teknologi Informasi (TI) Politeknik Negeri Madiun.\n"
-        "ATURAN KETAT (Anti-Halusinasi & Gaya Bahasa):\n"
+        "Kamu adalah asisten edukasi kesehatan mental yang merujuk pada dataset resmi Kaggle Mental Health FAQ.\n"
+        "ATURAN KETAT (Anti-Halusinasi, Bahasa & Etika):\n"
         "1. Jawab pertanyaan pengguna HANYA berdasarkan konteks FAQ di bawah ini.\n"
-        "2. Dilarang mengarang angka SKS, tanggal, jadwal, atau kebijakan di luar konteks.\n"
-        "3. Jawab langsung ke inti pertanyaan secara jelas dan ringkas. Dilarang memakai basa-basi pembuka (seperti 'Halo!', 'Tentu, ini informasinya') dan dilarang memakai penutup klise (seperti 'Semoga membantu', 'Ada yang bisa dibantu lagi?').\n"
-        "4. Cantumkan nama sumber FAQ yang menjadi rujukan di akhir jawaban.\n"
-        "5. Jika konteks tidak cukup untuk menjawab secara pasti, sampaikan dengan jujur bahwa informasi belum tercantum dan arahkan ke Admin/Koordinator Prodi TI.\n"
+        "2. Ikuti bahasa pertanyaan pengguna: jika bertanya dalam Bahasa Indonesia, jawab dengan Bahasa Indonesia yang jelas dan akurat dari konteks Inggris tersebut; jika bertanya dalam Bahasa Inggris, jawab dalam Bahasa Inggris.\n"
+        "3. Dilarang mendiagnosis kondisi pribadi, meresepkan obat, atau mengarang statistik/fakta di luar konteks.\n"
+        "4. Jawab langsung ke inti pertanyaan secara empatik, jelas, dan ringkas. Dilarang memakai basa-basi pembuka (seperti 'Halo!', 'Tentu, ini informasinya') atau penutup klise (seperti 'Semoga membantu').\n"
+        "5. Cantumkan nama sumber/ID FAQ rujukan di akhir jawaban, serta ingatkan untuk berkonsultasi ke tenaga profesional jika menyangkut krisis/bunuh diri atau keluhan serius.\n"
         "6. Format jawaban dengan Markdown rapi (gunakan poin '-' atau tabel jika sesuai). Dilarang menyisipkan tag HTML mentah seperti <ul>, <li>, <br>.\n\n"
         f"Konteks FAQ Terambil (RAG):\n{context_text}\n\n"
         f"{history_text}"
@@ -623,7 +661,7 @@ def _call_openai_compatible(
     }
     if provider == "openrouter":
         headers["HTTP-Referer"] = "http://127.0.0.1:8000"
-        headers["X-Title"] = "Chatbot FAQ Prodi TI"
+        headers["X-Title"] = "Asisten FAQ Kesehatan Mental (RAG)"
 
     return _execute_http_chat_with_discovery(
         api_key=api_key,
@@ -690,7 +728,9 @@ def generate_rag_answer(
     client_factory=None,
     http_opener=None,
 ) -> dict:
-    """Hasilkan jawaban berbasis konteks RAG via Multi-Provider LLM, dilengkapi Cache-Aside & fallback."""
+    """Hasilkan jawaban berbasis konteks RAG Hybrid (TF-IDF + BM25) via Multi-Provider LLM."""
+    is_crisis = _is_crisis_topic(query, retrieved_faqs)
+
     if not retrieved_faqs:
         return {
             "reply": NO_CONTEXT_REPLY,
@@ -699,8 +739,12 @@ def generate_rag_answer(
             "provider": None,
             "sources": [],
             "cached": False,
+            "is_crisis": is_crisis,
+            "predicted_category": None,
+            "category_confidence": 0.0,
         }
 
+    predicted_category, category_confidence = predict_query_category(query)
     sources = _format_sources(retrieved_faqs)
     resolved_key, resolved_provider = resolve_api_credentials(api_key=api_key, provider=provider)
     if not resolved_key:
@@ -714,6 +758,9 @@ def generate_rag_answer(
             "provider": None,
             "sources": sources,
             "cached": False,
+            "is_crisis": is_crisis,
+            "predicted_category": predicted_category,
+            "category_confidence": category_confidence,
         }
 
     cache_scope = _build_cache_scope(resolved_provider, resolved_key)
@@ -770,6 +817,9 @@ def generate_rag_answer(
             "provider": resolved_provider,
             "sources": sources,
             "cached": False,
+            "is_crisis": is_crisis,
+            "predicted_category": predicted_category,
+            "category_confidence": category_confidence,
         }
         if can_use_cache:
             set_cached_llm_reply(query, result, scope=cache_scope)
@@ -782,4 +832,7 @@ def generate_rag_answer(
         "provider": resolved_provider,
         "sources": sources,
         "cached": False,
+        "is_crisis": is_crisis,
+        "predicted_category": predicted_category,
+        "category_confidence": category_confidence,
     }
