@@ -19,4 +19,5 @@ urlpatterns = [
     path("api/chat/", views.chat_api, name="chat_api"),
     path("api/chat/reset/", views.reset_chat_api, name="reset_chat_api"),
     path("api/faqs/", views.faq_list_api, name="faq_list_api"),
+    path("api/evaluation/", views.evaluation_api, name="evaluation_api"),
 ]
