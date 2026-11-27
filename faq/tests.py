@@ -32,71 +32,102 @@ class SeedAndRagTests(TestCase):
         invalidate_faq_cache()
         call_command("seed_faqs")
 
-    def test_seed_faqs_idempotent_and_minimum_entries(self):
+    def test_seed_faqs_idempotent_and_kaggle_entries(self):
         first_count = FAQ.objects.filter(is_active=True).count()
-        self.assertGreaterEqual(first_count, 18)
+        self.assertEqual(first_count, 98)
+
+        # Pastikan mojibake UTF-8 (â€™) dari dataset mentah sudah dibersihkan saat preprocessing
+        sample = FAQ.objects.get(question_en="What does it mean to have a mental illness?")
+        self.assertNotIn("â€™", sample.answer)
+        self.assertIn("person's", sample.answer)
+        self.assertIn("mental", sample.question.lower())
 
         call_command("seed_faqs")
         second_count = FAQ.objects.filter(is_active=True).count()
         self.assertEqual(first_count, second_count)
 
-    def test_retrieve_faqs_matches_relevant_topics(self):
-        magang_hits = retrieve_faqs("Apa syarat mengambil magang PKL?")
-        self.assertTrue(len(magang_hits) >= 1)
-        self.assertEqual(magang_hits[0]["category"], "Magang / PKL")
+    def test_retrieve_faqs_matches_bilingual_queries(self):
+        en_hits = retrieve_faqs("What's the difference between CBT and DBT?")
+        self.assertTrue(len(en_hits) >= 1)
+        self.assertEqual(en_hits[0]["category"], "Terapi, Obat & Layanan")
 
-        lab_hits = retrieve_faqs("Bagaimana tata tertib laboratorium komputer?")
-        self.assertTrue(len(lab_hits) >= 1)
-        self.assertEqual(lab_hits[0]["category"], "Praktikum & Laboratorium")
+        id_hits = retrieve_faqs("Apa perbedaan kecemasan dan stres?")
+        self.assertTrue(len(id_hits) >= 1)
+        self.assertIn("anxiety", id_hits[0]["question_en"].lower())
+        self.assertEqual(id_hits[0]["category"], "Konsep Dasar & Gejala")
 
-    def test_retrieve_faqs_handles_colloquial_matkul_query(self):
-        hits = retrieve_faqs("matkul apa aja sih yang ada di prodi TI")
-        self.assertTrue(len(hits) >= 1)
-        self.assertEqual(hits[0]["source"], "Kurikulum & Silabus Prodi TI PNM (ti.pnm.ac.id)")
-        self.assertEqual(hits[0]["category"], "Profil & Akademik Prodi TI")
+        substance_hits = retrieve_faqs("Bagaimana status legal minyak CBD?")
+        self.assertTrue(len(substance_hits) >= 1)
+        self.assertEqual(substance_hits[0]["category"], "Zat Adiktif & Gaya Hidup")
 
-    def test_retrieve_faqs_matches_ti_pnm_official_topics(self):
-        akreditasi_hits = retrieve_faqs("Bagaimana status akreditasi dan dasar pendirian prodi D3 TI PNM?")
-        self.assertTrue(len(akreditasi_hits) >= 1)
-        self.assertIn("386/KPT/I/2018", akreditasi_hits[0]["answer"])
-        self.assertIn("BAIK", akreditasi_hits[0]["answer"])
+    def test_retrieve_faqs_matches_mental_health_crisis_and_depression(self):
+        suicide_hits = retrieve_faqs("Bagaimana cara menangani pikiran bunuh diri?")
+        self.assertTrue(len(suicide_hits) >= 1)
+        self.assertEqual(suicide_hits[0]["category"], "Dukungan Diri & Krisis")
+        self.assertIn("suicide", suicide_hits[0]["question_en"].lower())
 
-        lulusan_hits = retrieve_faqs("Apa saja profil lulusan dan prospek kerja alumni TI PNM?")
-        self.assertTrue(len(lulusan_hits) >= 1)
-        self.assertIn("Programmer", lulusan_hits[0]["answer"])
-        self.assertIn("IT-Preneur", lulusan_hits[0]["answer"])
+        depression_hits = retrieve_faqs("Apa beda kesedihan biasa dengan depresi?")
+        self.assertTrue(len(depression_hits) >= 1)
+        self.assertIn("sadness", depression_hits[0]["question_en"].lower())
 
-        fasilitas_hits = retrieve_faqs("Apa fasilitas lab komputer dan sarana penunjang di TI?")
-        self.assertTrue(len(fasilitas_hits) >= 1)
-        self.assertEqual(fasilitas_hits[0]["category"], "Praktikum & Laboratorium")
+        psychiatrist_hits = retrieve_faqs("Apa perbedaan antara psikiater dan psikolog?")
+        self.assertTrue(any("psychiatrist and a registered psychologist" in h["question_en"].lower() for h in psychiatrist_hits))
 
     def test_retrieve_faqs_rejects_unrelated_or_empty_query(self):
         self.assertEqual(retrieve_faqs(""), [])
         self.assertEqual(retrieve_faqs("???"), [])
         self.assertEqual(retrieve_faqs("resep nasi goreng spesial pedas"), [])
+        self.assertEqual(retrieve_faqs("harga tiket pesawat jakarta bali besok"), [])
+
+    def test_hybrid_bm25_outperforms_tfidf_and_ml_classifier_eval(self):
+        from faq.services.classifier import get_classifier_evaluation, predict_query_category
+        from faq.services.evaluation import run_rag_evaluation
+
+        report = run_rag_evaluation()
+        comp_map = {item["key"]: item for item in report["method_comparison"]}
+        self.assertEqual(comp_map["hybrid"]["top1_accuracy_pct"], 100.0)
+        self.assertGreaterEqual(
+            comp_map["hybrid"]["top1_accuracy_pct"], comp_map["tfidf"]["top1_accuracy_pct"]
+        )
+
+        ml_eval = get_classifier_evaluation()
+        self.assertEqual(ml_eval["train_count"] + ml_eval["test_count"], 98)
+        self.assertGreaterEqual(ml_eval["accuracy_pct"], 70.0)
+
+        pred_cat, pred_conf = predict_query_category("apa perbedaan cemas dan stres?")
+        self.assertEqual(pred_cat, "Konsep Dasar & Gejala")
+        self.assertGreater(pred_conf, 0.0)
+
+        crisis_hits = retrieve_faqs("Bagaimana cara menangani pikiran bunuh diri?")
+        crisis_res = generate_rag_answer(
+            "Bagaimana cara menangani pikiran bunuh diri?", crisis_hits, api_key=""
+        )
+        self.assertTrue(crisis_res["is_crisis"])
+        self.assertIn("excerpt", crisis_res["sources"][0])
+        self.assertIn("bm25_score", crisis_res["sources"][0])
 
     def test_cache_aside_and_explicit_invalidation_on_faq_mutation(self):
         initial_list = get_active_faqs_cached()
         initial_ver = get_cache_version()
-        self.assertEqual(len(initial_list), 18)
+        self.assertEqual(len(initial_list), 98)
 
         new_faq = FAQ.objects.create(
-            category="layanan",
-            question="Bagaimana prosedur pengajuan sertifikasi kompetensi BNSP di Prodi TI?",
-            keywords="sertifikasi, bnsp, lsp, uji kompetensi",
-            answer="Pendaftaran uji kompetensi BNSP dilakukan melalui LSP P1 PNM pada semester akhir.",
-            source="Panduan LSP PNM",
+            category="dukungan",
+            question="How can university students manage exam burnout?",
+            keywords="burnout, kelelahan akademik, stres ujian",
+            answer="Take structured breaks, maintain sleep routines, and talk to campus counselors.",
+            source="Kaggle Extension Test",
             is_active=True,
         )
         self.assertGreater(get_cache_version(), initial_ver)
-        self.assertEqual(len(get_active_faqs_cached()), 19)
+        self.assertEqual(len(get_active_faqs_cached()), 99)
 
-        hits = retrieve_faqs("prosedur sertifikasi kompetensi BNSP LSP")
+        hits = retrieve_faqs("how to manage exam burnout")
         self.assertTrue(any(h["id"] == new_faq.id for h in hits))
 
         new_faq.is_active = False
         new_faq.save()
-        self.assertEqual(len(get_active_faqs_cached()), 18)
+        self.assertEqual(len(get_active_faqs_cached()), 98)
 
     def test_db_check_constraints_reject_invalid_category_or_empty_text(self):
         with self.assertRaises(IntegrityError):
@@ -110,7 +141,7 @@ class SeedAndRagTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 FAQ.objects.create(
-                    category="prodi",
+                    category="dasar",
                     question="",
                     answer="Jawaban tanpa pertanyaan.",
                 )
@@ -118,7 +149,7 @@ class SeedAndRagTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 FAQ.objects.create(
-                    category="prodi",
+                    category="dasar",
                     question="Pertanyaan tanpa jawaban?",
                     answer="",
                 )
@@ -138,26 +169,26 @@ class LlmServiceTests(TestCase):
         faqs = [
             {
                 "id": 1,
-                "category": "Magang / PKL",
-                "question": "Apa syarat magang?",
-                "answer": "Lulus SKS minimal dan bebas tunggakan.",
-                "source": "Pedoman Magang",
+                "category": "Terapi, Obat & Layanan",
+                "question": "What's the difference between CBT and DBT?",
+                "answer": "CBT berfokus pada pola pikir dan perilaku, sedangkan DBT menambah regulasi emosi.",
+                "source": "Kaggle Mental Health FAQ (#1706961)",
                 "score": 0.45,
             }
         ]
-        result = generate_rag_answer("syarat magang?", faqs, api_key="")
+        result = generate_rag_answer("apa perbedaan CBT dan DBT?", faqs, api_key="")
         self.assertEqual(result["mode"], "fallback_faq")
-        self.assertIn("Lulus SKS minimal", result["reply"])
+        self.assertIn("regulasi emosi", result["reply"])
         self.assertFalse(result["cached"])
 
     def test_mock_gemini_client_returns_rag_llm_and_caches_canonical_query(self):
         faqs = [
             {
                 "id": 1,
-                "category": "Magang / PKL",
-                "question": "Apa syarat magang?",
-                "answer": "Lulus SKS minimal dan bebas tunggakan.",
-                "source": "Pedoman Magang",
+                "category": "Terapi, Obat & Layanan",
+                "question": "What's the difference between CBT and DBT?",
+                "answer": "CBT focuses on thoughts while DBT emphasizes mindfulness and distress tolerance.",
+                "source": "Kaggle Mental Health FAQ (#1706961)",
                 "score": 0.45,
             }
         ]
@@ -169,14 +200,14 @@ class LlmServiceTests(TestCase):
             def generate_content(self, model, contents, config):
                 self.calls += 1
                 return SimpleNamespace(
-                    text="Syarat magang adalah lulus SKS minimal (Sumber: Pedoman Magang)."
+                    text="CBT berfokus pada pola pikir dan DBT menekankan toleransi stres (Sumber: #1706961)."
                 )
 
         counting_models = CountingModels()
         fake_client = SimpleNamespace(models=counting_models)
 
         first = generate_rag_answer(
-            "Apa syarat magang?",
+            "Apa perbedaan CBT dan DBT?",
             faqs,
             api_key="dummy-key",
             client_factory=lambda _key: fake_client,
@@ -187,7 +218,7 @@ class LlmServiceTests(TestCase):
         self.assertEqual(counting_models.calls, 1)
 
         second = generate_rag_answer(
-            "apa   syarat magang??",
+            "apa   perbedaan CBT dan DBT??",
             faqs,
             api_key="dummy-key",
             client_factory=lambda _key: fake_client,
@@ -395,20 +426,31 @@ class ChatViewsTests(TestCase):
     def test_chat_page_and_faq_list_api(self):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, "Asisten Akademik TI")
+        self.assertContains(res, "Asisten Kesehatan Mental")
         self.assertIn("csrftoken", res.cookies)
 
         state_res = self.client.get("/api/chat/state/")
         self.assertEqual(state_res.status_code, 200)
         self.assertIn("csrftoken", state_res.cookies)
         state_data = state_res.json()
-        self.assertGreaterEqual(state_data["faq_count"], 18)
+        self.assertEqual(state_data["faq_count"], 98)
         self.assertEqual(state_data["history"], [])
         self.assertTrue(len(state_data["quick_prompts"]) >= 1)
 
         api_res = self.client.get("/api/faqs/")
         self.assertEqual(api_res.status_code, 200)
-        self.assertGreaterEqual(api_res.json()["count"], 18)
+        self.assertEqual(api_res.json()["count"], 98)
+
+        eval_res = self.client.get("/api/evaluation/")
+        self.assertEqual(eval_res.status_code, 200)
+        eval_data = eval_res.json()
+        self.assertEqual(eval_data["dataset"]["total_faqs"], 98)
+        self.assertEqual(eval_data["metrics"]["top1_accuracy_pct"], 100.0)
+        self.assertEqual(eval_data["metrics"]["recall_at_3_pct"], 100.0)
+        self.assertEqual(eval_data["metrics"]["ood_rejection_pct"], 100.0)
+        self.assertEqual(len(eval_data["method_comparison"]), 3)
+        self.assertIn("accuracy_pct", eval_data["ml_classifier"])
+        self.assertTrue(len(eval_data["cases"]) >= 18)
 
     def test_chat_api_validation_and_session_flow(self):
         bad_res = self.client.post(
@@ -511,6 +553,11 @@ class ChatViewsTests(TestCase):
         res2 = self.client.get("/api/faqs/", HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(res2.status_code, 304)
         self.assertEqual(res2["ETag"], etag)
+
+        # Request dengan ETag basi ("faq-v1") dari sesi lama harus mengembalikan 200 OK
+        res3 = self.client.get("/api/faqs/", HTTP_IF_NONE_MATCH='"faq-v1"')
+        self.assertEqual(res3.status_code, 200)
+        self.assertNotEqual(res3["ETag"], '"faq-v1"')
 
     def test_ttl_jitter_distribution(self):
         base_ttl = 300
@@ -628,7 +675,7 @@ class ChatViewsTests(TestCase):
             mock_resp.__exit__.return_value = None
             return mock_resp
 
-        faqs = retrieve_faqs("syarat magang")
+        faqs = retrieve_faqs("perbedaan psikiater dan psikolog")
         first = generate_rag_answer(
             "pertanyaan satu",
             faqs,
