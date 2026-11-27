@@ -4,7 +4,7 @@ HOST ?= 127.0.0.1
 PORT ?= 8000
 
 .DEFAULT_GOAL := help
-.PHONY: help install fe-install fe-check fe-build fe-dev makemigrations migrate seed setup run test check superuser shell clean
+.PHONY: help install fe-install fe-check fe-build fe-dev makemigrations migrate seed evaluate zip-lms setup run test check superuser shell clean
 
 help:
 	@echo "Target tersedia (mini_proyek_faq):"
@@ -15,9 +15,11 @@ help:
 	@echo "  make fe-check       - Jalankan TypeScript typecheck (tsc --noEmit)"
 	@echo "  make fe-install     - Instal dependensi npm React frontend"
 	@echo "  make test           - Jalankan Django unit & integration tests"
+	@echo "  make evaluate       - Jalankan evaluasi kasus uji RAG"
+	@echo "  make zip-lms        - Paketkan ZIP bersih siap unggah LMS (tanpa node_modules/.env/.git)"
 	@echo "  make migrate        - Terapkan migrasi database"
 	@echo "  make makemigrations - Buat file migrasi baru"
-	@echo "  make seed           - Muat/perbarui dataset FAQ ke SQLite"
+	@echo "  make seed           - Muat & preprocess dataset Kaggle Mental_Health_FAQ.csv"
 	@echo "  make check          - Jalankan Django system check"
 	@echo "  make superuser      - Buat akun admin Django"
 	@echo "  make shell          - Buka Django interactive shell"
@@ -46,6 +48,13 @@ migrate:
 
 seed:
 	"$(PYTHON)" manage.py seed_faqs
+
+evaluate:
+	DB_ENGINE=sqlite "$(PYTHON)" manage.py evaluate_rag
+
+zip-lms:
+	rm -f proyek_akhir_uas_mental_health_rag.zip
+	zip -r proyek_akhir_uas_mental_health_rag.zip . -x "frontend/node_modules/*" "frontend/dist/*" ".git/*" "__pycache__/*" "*/__pycache__/*" "*.pyc" ".env" "staticfiles/*" "*.zip"
 
 setup: install fe-install fe-build migrate seed
 
