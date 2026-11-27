@@ -19,10 +19,10 @@ export interface UseFaqCatalogResult {
 }
 
 const CATEGORY_ORDER: Record<string, number> = {
-  "Profil & Akademik Prodi TI": 0,
-  "Praktikum & Laboratorium": 1,
-  "Magang / PKL": 2,
-  "Layanan & Tugas Akhir": 3,
+  "Konsep Dasar & Gejala": 0,
+  "Terapi, Obat & Layanan": 1,
+  "Dukungan Diri & Krisis": 2,
+  "Zat Adiktif & Gaya Hidup": 3,
 };
 
 function getInitialSearchQuery(): string {
@@ -99,6 +99,7 @@ export function useFaqCatalog(): UseFaqCatalogResult {
       ? items.filter(
           (item) =>
             item.question.toLowerCase().includes(query) ||
+            (item.keywords ?? "").toLowerCase().includes(query) ||
             item.category.toLowerCase().includes(query) ||
             item.source.toLowerCase().includes(query)
         )
