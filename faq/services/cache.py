@@ -24,6 +24,7 @@ def _with_ttl_jitter(base_seconds: int, jitter_ratio: float = 0.15) -> int:
 
 _RAG_STOPWORDS = frozenset(
     {
+        # Stopwords Indonesia
         "apa",
         "apakah",
         "aja",
@@ -50,55 +51,202 @@ _RAG_STOPWORDS = frozenset(
         "gimana",
         "bagaimana",
         "kenapa",
+        "mengapa",
         "kapan",
         "siapa",
         "mana",
         "berapa",
         "bisa",
+        "dapat",
         "boleh",
         "ya",
         "kak",
         "min",
         "pak",
         "bu",
+        "adalah",
+        "tentang",
+        "seputar",
+        "antara",
+        "saya",
+        "aku",
+        "anda",
+        "kita",
+        "mereka",
+        "orang",
+        "jika",
+        "kalau",
+        "bila",
+        "saat",
+        "ketika",
+        "pada",
+        "dalam",
+        "cara",
+        "mengatasi",
+        "menghadapi",
+        # Stopwords Inggris umum (pertanyaan FAQ Kaggle)
+        "what",
+        "who",
+        "when",
+        "where",
+        "why",
+        "how",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "can",
+        "could",
+        "would",
+        "should",
+        "the",
+        "a",
+        "an",
+        "in",
+        "on",
+        "at",
+        "of",
+        "to",
+        "for",
+        "with",
+        "and",
+        "or",
+        "but",
+        "if",
+        "i",
+        "my",
+        "me",
+        "you",
+        "your",
+        "someone",
+        "have",
+        "has",
+        "had",
+        "about",
+        "between",
+        "some",
+        "there",
+        "they",
+        "their",
+        "mean",
+        "means",
+        "get",
+        "find",
+        "know",
+        "more",
+        "information",
+        "doesnt",
+        "dont",
+        "im",
+        "whats",
     }
 )
 
 _RAG_SYNONYMS: dict[str, tuple[str, ...]] = {
-    "matkul": ("mata", "kuliah", "kurikulum"),
-    "makul": ("mata", "kuliah", "kurikulum"),
-    "mk": ("mata", "kuliah", "kurikulum"),
-    "pelajaran": ("mata", "kuliah", "kurikulum"),
-    "tatib": ("tata", "tertib", "aturan"),
-    "kp": ("magang", "pkl", "kerja", "praktik"),
-    "pkl": ("magang", "pkl"),
-    "internship": ("magang", "pkl"),
-    "ta": ("tugas", "akhir", "proyek", "akhir"),
-    "pa": ("proyek", "akhir", "tugas", "akhir"),
-    "skripsi": ("tugas", "akhir", "proyek", "akhir"),
-    "lab": ("laboratorium", "praktikum"),
-    "dpl": ("dosen", "pembimbing"),
-    "dosbing": ("dosen", "pembimbing"),
-    "bobot": ("komponen", "penilaian", "nilai"),
-    "akreditasi": ("akreditasi", "baik", "ban", "pt", "sk", "profil"),
-    "visi": ("visi", "misi", "tujuan"),
-    "misi": ("visi", "misi", "tujuan"),
-    "lulusan": ("profil", "lulusan", "prospek", "karier", "programmer", "software", "network", "it", "preneur"),
-    "prospek": ("profil", "lulusan", "karier", "kerja", "profesi"),
-    "karier": ("profil", "lulusan", "prospek", "kerja", "profesi"),
-    "profesi": ("profil", "lulusan", "prospek", "karier", "kerja"),
-    "dosen": ("dosen", "tenaga", "pengajar", "kualifikasi", "magister", "doktor"),
-    "pengajar": ("dosen", "tenaga", "pengajar", "kualifikasi"),
-    "fasilitas": ("fasilitas", "laboratorium", "sarana", "prasarana", "infrastruktur", "lab"),
-    "sarana": ("fasilitas", "laboratorium", "sarana", "prasarana"),
-    "siakad": ("portal", "siakad", "krs", "khs", "layanan", "akademik", "jadwal"),
-    "krs": ("siakad", "krs", "khs", "portal"),
-    "khs": ("siakad", "krs", "khs", "portal"),
-    "repo": ("repositori", "repo", "tugas", "akhir", "ta", "publikasi"),
-    "repositori": ("repositori", "repo", "tugas", "akhir", "ta"),
-    "pmb": ("pmb", "pendaftaran", "mahasiswa", "baru", "masuk"),
-    "web": ("website", "ti", "pnm", "portal"),
-    "website": ("website", "ti", "pnm", "portal"),
+    "perbedaan": ("difference",),
+    "beda": ("difference",),
+    "bedanya": ("difference",),
+    "depresi": ("depression", "depressive", "sadness"),
+    "sedih": ("sadness", "depression", "grief"),
+    "kesedihan": ("sadness", "depression", "grief"),
+    "duka": ("grief", "manage"),
+    "berduka": ("grief", "manage"),
+    "kehilangan": ("grief", "manage"),
+    "cemas": ("anxiety", "anxious", "worried"),
+    "kecemasan": ("anxiety", "anxious", "worried"),
+    "khawatir": ("worried", "anxiety"),
+    "panik": ("anxiety", "disorder"),
+    "stres": ("stress", "anxiety"),
+    "tertekan": ("stress", "depression"),
+    "mental": ("mental", "health", "illness"),
+    "jiwa": ("mental", "health", "illness"),
+    "gangguan": ("disorder", "illness", "condition"),
+    "penyakit": ("illness", "disorder"),
+    "gejala": ("symptoms", "warning", "signs"),
+    "ciri": ("symptoms", "warning", "signs"),
+    "tanda": ("warning", "signs", "symptoms"),
+    "peringatan": ("warning", "signs"),
+    "bahaya": ("warning", "signs"),
+    "penyebab": ("causes",),
+    "pemicu": ("causes",),
+    "siapa": ("who", "affect"),
+    "terkena": ("affect",),
+    "menyerang": ("affect",),
+    "pulih": ("recover", "cures", "treatable"),
+    "sembuh": ("recover", "cures", "cured"),
+    "kesembuhan": ("recover", "cures"),
+    "cegah": ("prevent",),
+    "mencegah": ("prevent",),
+    "pencegahan": ("prevent",),
+    "psikiater": ("psychiatrist",),
+    "psikolog": ("psychologist",),
+    "konselor": ("counsellor", "counselling"),
+    "konseling": ("counselling", "counsellor", "psychotherapy"),
+    "terapi": ("therapy", "psychotherapy", "treatment", "cbt", "dbt"),
+    "psikoterapi": ("psychotherapy", "counselling", "therapy"),
+    "pengobatan": ("treatment", "medication"),
+    "perawatan": ("treatment", "care", "inpatient"),
+    "cbt": ("cbt", "dbt", "therapy"),
+    "dbt": ("dbt", "cbt", "therapy"),
+    "obat": ("medication", "antidepressants", "prescription"),
+    "antidepresan": ("antidepressants", "medication"),
+    "berhenti": ("stop", "taking", "cured"),
+    "menghentikan": ("stop", "taking", "cured"),
+    "rujukan": ("referral",),
+    "asuransi": ("msp", "paying", "pay", "care"),
+    "pembiayaan": ("paying", "pay", "free", "low", "cost", "income", "assistance"),
+    "penggunaan": ("use", "substance"),
+    "rawat": ("inpatient", "care"),
+    "inap": ("inpatient", "care"),
+    "bunuh": ("suicide",),
+    "bunuhdiri": ("suicide",),
+    "kesepian": ("lonely", "social", "connections"),
+    "sosial": ("social", "connections", "lonely"),
+    "kerabat": ("relative", "friend"),
+    "keluarga": ("relative", "parents", "child", "someone"),
+    "orangtua": ("parents", "child"),
+    "bipolar": ("rapid", "cycling", "cyclothymic", "bipolar"),
+    "siklotimia": ("cyclothymic", "disorder"),
+    "distimia": ("dysthymia", "persistent", "depressive", "disorder"),
+    "skizofrenia": ("schizophrenia", "psychosis", "dissociative"),
+    "psikosis": ("psychosis", "schizophrenia"),
+    "halusinasi": ("psychosis", "schizophrenia", "positive"),
+    "kepribadian": ("personality", "disorder", "borderline", "schizoid", "antisocial", "obsessive", "compulsive", "dissociative"),
+    "ganda": ("dissociative", "identity", "multiple", "personality"),
+    "bpd": ("borderline", "personality", "disorder"),
+    "ocpd": ("obsessive", "compulsive", "personality", "disorder"),
+    "adhd": ("adhd", "adult"),
+    "dewasa": ("adult", "adhd"),
+    "nafsu": ("binge", "eating", "disorder"),
+    "prodrome": ("prodrome",),
+    "prodromal": ("prodrome",),
+    "narkoba": ("substance", "drugs", "addiction", "drug"),
+    "zat": ("substance", "addiction"),
+    "adiktif": ("substance", "addiction"),
+    "adiksi": ("addiction", "substance"),
+    "kecanduan": ("addiction", "substance", "alcohol", "drug"),
+    "ketergantungan": ("addiction", "substance"),
+    "alkohol": ("alcohol", "drinking", "drug"),
+    "ganja": ("cannabis", "legalizing"),
+    "kanabis": ("cannabis",),
+    "cbd": ("cbd", "oil", "legal", "evidence"),
+    "vape": ("vaping", "evidence"),
+    "vaping": ("vaping", "evidence"),
+    "rokok": ("vaping", "evidence"),
+    "anak": ("child", "children", "teenager", "youth", "kids"),
+    "remaja": ("teenager", "youth", "child"),
+    "lansia": ("older", "adults"),
+    "diagnosis": ("diagnosis", "right"),
+    "kesehatan": ("health", "mental", "physical"),
+    "komunitas": ("support", "group"),
+    "dukungan": ("support", "group", "help"),
+    "klinis": ("clinical", "trials"),
+    "distraksi": ("distraction", "manage", "feelings"),
+    "perspektif": ("reframe", "balanced", "perspectives"),
+    "emosi": ("feelings", "thoughts", "mood"),
 }
 
 
@@ -120,6 +268,7 @@ _TFIDF_MEMORY_CACHE: dict[str, Any] = {
     "faqs": None,
     "vectorizer": None,
     "doc_matrix": None,
+    "bm25": None,
 }
 
 
@@ -133,30 +282,47 @@ def get_cache_version() -> int:
 
 
 def invalidate_faq_cache() -> None:
-    """Invalidate seluruh cache daftar FAQ, matriks TF-IDF, dan jawaban LLM."""
+    """Invalidate seluruh cache daftar FAQ, matriks TF-IDF/BM25, dan jawaban LLM."""
     current = get_cache_version()
     cache.delete(f"faq:v{current}:active_list")
     cache.set(_VERSION_KEY, current + 1, timeout=None)
     _TFIDF_MEMORY_CACHE.update(
-        {"version": None, "faqs": None, "vectorizer": None, "doc_matrix": None}
+        {
+            "version": None,
+            "faqs": None,
+            "vectorizer": None,
+            "doc_matrix": None,
+            "bm25": None,
+        }
     )
 
 
 def _fetch_active_faqs_from_db() -> list[dict]:
     queryset = FAQ.objects.filter(is_active=True).only(
-        "id", "category", "question", "keywords", "answer", "source"
+        "id", "category", "question", "question_en", "keywords", "answer", "source"
     )
     return [
         {
             "id": faq.id,
             "category": faq.get_category_display(),
             "question": faq.question,
+            "question_en": faq.question_en,
             "keywords": faq.keywords,
             "answer": faq.answer,
             "source": faq.source,
         }
         for faq in queryset
     ]
+
+
+def get_faqs_etag() -> str:
+    """Bangun ETag deterministik berbasis hash konten FAQ aktif agar 304 aman lintas restart."""
+    faqs = get_active_faqs_cached()
+    digest_input = "|".join(
+        f"{item['id']}:{item['category']}:{item['question']}" for item in faqs
+    )
+    content_hash = hashlib.sha256(digest_input.encode("utf-8")).hexdigest()[:12]
+    return f'"faq-v{get_cache_version()}-{content_hash}"'
 
 
 def get_active_faqs_cached() -> list[dict]:
@@ -227,8 +393,57 @@ class PureTfidfIndex:
         ]
 
 
-def get_tfidf_bundle() -> tuple[list[dict], PureTfidfIndex, list[dict[str, float]]] | None:
-    """Cache-Aside untuk matriks TF-IDF agar tidak fit_transform berulang tiap request."""
+class PureBm25Index:
+    """Implementasi Okapi BM25 ringan untuk menangani variasi panjang dokumen (16-1441 kata)."""
+
+    def __init__(self, k1: float = 1.5, b: float = 0.75) -> None:
+        self.k1 = k1
+        self.b = b
+        self.idf: dict[str, float] = {}
+        self.doc_tfs: list[Counter[str]] = []
+        self.doc_lens: list[int] = []
+        self.avgdl: float = 1.0
+
+    def fit(self, documents: list[str]) -> None:
+        n_docs = len(documents)
+        tokenized_docs = [PureTfidfIndex._tokenize(doc) for doc in documents]
+        self.doc_tfs = [Counter(tokens) for tokens in tokenized_docs]
+        self.doc_lens = [len(tokens) for tokens in tokenized_docs]
+        self.avgdl = (sum(self.doc_lens) / n_docs) if n_docs else 1.0
+
+        df: Counter[str] = Counter()
+        for tf_map in self.doc_tfs:
+            df.update(tf_map.keys())
+
+        self.idf = {
+            term: math.log(((n_docs - freq + 0.5) / (freq + 0.5)) + 1.0)
+            for term, freq in df.items()
+        }
+
+    def score_all(self, query: str) -> list[float]:
+        query_terms = set(PureTfidfIndex._tokenize(query))
+        if not query_terms or not self.doc_tfs:
+            return [0.0] * len(self.doc_tfs)
+
+        scores: list[float] = []
+        for tf_map, dl in zip(self.doc_tfs, self.doc_lens):
+            norm_len = 1.0 - self.b + self.b * (dl / self.avgdl)
+            raw = 0.0
+            for term in query_terms:
+                tf = tf_map.get(term, 0)
+                if tf <= 0:
+                    continue
+                idf_val = self.idf.get(term, 0.0)
+                denom = tf + self.k1 * norm_len
+                raw += idf_val * ((tf * (self.k1 + 1.0)) / denom)
+            # Soft-saturation monoton ke rentang (0, 1) agar stabil digabung dengan TF-IDF Cosine
+            norm_score = raw / (raw + 5.0) if raw > 0.0 else 0.0
+            scores.append(norm_score)
+        return scores
+
+
+def get_retrieval_bundle() -> tuple[list[dict], PureTfidfIndex, list[dict[str, float]], PureBm25Index] | None:
+    """Cache-Aside untuk indeks Hybrid TF-IDF + Okapi BM25 agar tidak fit ulang tiap request."""
     version = get_cache_version()
     faqs = get_active_faqs_cached()
     if not faqs:
@@ -239,23 +454,28 @@ def get_tfidf_bundle() -> tuple[list[dict], PureTfidfIndex, list[dict[str, float
         and _TFIDF_MEMORY_CACHE["faqs"] is not None
         and _TFIDF_MEMORY_CACHE["vectorizer"] is not None
         and _TFIDF_MEMORY_CACHE["doc_matrix"] is not None
+        and _TFIDF_MEMORY_CACHE["bm25"] is not None
     ):
         return (
             _TFIDF_MEMORY_CACHE["faqs"],
             _TFIDF_MEMORY_CACHE["vectorizer"],
             _TFIDF_MEMORY_CACHE["doc_matrix"],
+            _TFIDF_MEMORY_CACHE["bm25"],
         )
 
     corpus = [
         normalize_rag_text(
             f"{item['question']} {item['question']} {item['question']} "
-            f"{item['keywords']} {item['keywords']} {item['keywords']} "
+            f"{item.get('question_en', '')} {item.get('question_en', '')} {item.get('question_en', '')} "
+            f"{item['keywords']} {item['keywords']} "
             f"{item['answer']}"
         )
         for item in faqs
     ]
     vectorizer = PureTfidfIndex()
     doc_matrix = vectorizer.fit_transform(corpus)
+    bm25 = PureBm25Index()
+    bm25.fit(corpus)
 
     _TFIDF_MEMORY_CACHE.update(
         {
@@ -263,8 +483,18 @@ def get_tfidf_bundle() -> tuple[list[dict], PureTfidfIndex, list[dict[str, float
             "faqs": faqs,
             "vectorizer": vectorizer,
             "doc_matrix": doc_matrix,
+            "bm25": bm25,
         }
     )
+    return faqs, vectorizer, doc_matrix, bm25
+
+
+def get_tfidf_bundle() -> tuple[list[dict], PureTfidfIndex, list[dict[str, float]]] | None:
+    """Kompatibilitas mundur untuk pemanggil TF-IDF bundle."""
+    bundle = get_retrieval_bundle()
+    if bundle is None:
+        return None
+    faqs, vectorizer, doc_matrix, _bm25 = bundle
     return faqs, vectorizer, doc_matrix
 
 
