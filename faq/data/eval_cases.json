@@ -1,0 +1,128 @@
+[
+  {
+    "id": "TC-01",
+    "type": "Direct (EN)",
+    "query": "What does it mean to have a mental illness?",
+    "expected_question": "What does it mean to have a mental illness?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-02",
+    "type": "Direct (EN)",
+    "query": "What's the difference between CBT and DBT?",
+    "expected_question": "What's the difference between CBT and DBT?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-03",
+    "type": "Direct (EN)",
+    "query": "What is binge-eating disorder?",
+    "expected_question": "What is binge-eating disorder?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-04",
+    "type": "Direct (EN)",
+    "query": "What is the evidence on vaping?",
+    "expected_question": "What is the evidence on vaping?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-05",
+    "type": "Cross-Lingual (ID)",
+    "query": "Apa perbedaan antara psikiater dan psikolog?",
+    "expected_question": "What's the difference between a psychiatrist and a registered psychologist?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-06",
+    "type": "Cross-Lingual (ID)",
+    "query": "Apa beda kesedihan biasa dengan depresi?",
+    "expected_question": "What's the difference between sadness and depression?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-07",
+    "type": "Cross-Lingual (ID)",
+    "query": "Apa perbedaan kecemasan dan stres?",
+    "expected_question": "What's the difference between anxiety and stress?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-08",
+    "type": "Cross-Lingual (ID)",
+    "query": "Apa saja tanda bahaya gejala gangguan mental?",
+    "expected_question": "What are some of the warning signs of mental illness?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-09",
+    "type": "Cross-Lingual (ID)",
+    "query": "Bagaimana cara menangani pikiran bunuh diri?",
+    "expected_question": "I have thoughts of suicide, or someone I care about is talking about suicide. What should I do?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-10",
+    "type": "Cross-Lingual (ID)",
+    "query": "Apa perbedaan kecanduan narkoba zat adiktif dan penggunaan biasa?",
+    "expected_question": "What's the difference between substance use and addiction?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-11",
+    "type": "Cross-Lingual (ID)",
+    "query": "Bagaimana cara menjaga koneksi sosial jika merasa kesepian?",
+    "expected_question": "How can I maintain social connections? What if I feel lonely?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-12",
+    "type": "Cross-Lingual (ID)",
+    "query": "Bagaimana status legal minyak CBD?",
+    "expected_question": "What is the legal status (and evidence) of CBD oil?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-13",
+    "type": "Parafrase (ID/EN)",
+    "query": "apakah penyakit mental bisa pulih atau sembuh?",
+    "expected_question": "Can people with mental illness recover?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-14",
+    "type": "Parafrase (ID/EN)",
+    "query": "bedanya psikosis dan skizofrenia apa ya",
+    "expected_question": "What's the difference between psychosis and schizophrenia?",
+    "expect_no_context": false
+  },
+  {
+    "id": "TC-15",
+    "type": "Out-of-Domain",
+    "query": "resep nasi goreng kampung pedas enak",
+    "expected_question": null,
+    "expect_no_context": true
+  },
+  {
+    "id": "TC-16",
+    "type": "Out-of-Domain",
+    "query": "harga tiket pesawat jakarta bali besok",
+    "expected_question": null,
+    "expect_no_context": true
+  },
+  {
+    "id": "TC-17",
+    "type": "Boundary (Empty)",
+    "query": "",
+    "expected_question": null,
+    "expect_no_context": true
+  },
+  {
+    "id": "TC-18",
+    "type": "Boundary (Punctuation)",
+    "query": "??? !!!",
+    "expected_question": null,
+    "expect_no_context": true
+  }
+]

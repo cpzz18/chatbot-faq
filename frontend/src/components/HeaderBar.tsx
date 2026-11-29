@@ -12,6 +12,7 @@ interface HeaderBarProps {
   isSending: boolean;
   apiKeyConfig: ApiKeyConfig | null;
   onToggleSidebar: () => void;
+  onOpenEvaluationModal: () => void;
   onOpenApiKeyModal: () => void;
   onClearSession: () => void;
 }
@@ -23,6 +24,7 @@ export function HeaderBar({
   isSending,
   apiKeyConfig,
   onToggleSidebar,
+  onOpenEvaluationModal,
   onOpenApiKeyModal,
   onClearSession,
 }: HeaderBarProps) {
@@ -72,19 +74,28 @@ export function HeaderBar({
 
         <div className="flex min-w-0 items-baseline gap-3">
           <span className="truncate text-[0.88rem] font-semibold tracking-[-0.01em] text-text-primary sm:text-[0.94rem]">
-            Asisten Akademik TI
+            Asisten Kesehatan Mental
           </span>
           <span className="hidden items-center gap-1.5 text-[0.78rem] whitespace-nowrap text-text-muted sm:inline-flex">
             <span
               className="h-1.5 w-1.5 rounded-full bg-status-ok"
               aria-hidden="true"
             />
-            {faqCount} referensi aktif
+            {faqCount} FAQ Kaggle aktif
           </span>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-border-subtle bg-transparent px-2.5 py-[5px] text-[0.76rem] font-medium whitespace-nowrap text-text-secondary transition-colors duration-150 hover:bg-bg-surface hover:text-text-primary sm:px-[11px] sm:text-[0.8rem]"
+          onClick={onOpenEvaluationModal}
+          title="Lihat sumber dataset Kaggle, preprocessing, dan hasil tabel uji kasus RAG"
+        >
+          <span className="sm:hidden">Evaluasi</span>
+          <span className="hidden sm:inline">Evaluasi RAG</span>
+        </button>
         <button
           type="button"
           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border bg-transparent px-2.5 py-[5px] text-[0.76rem] font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45 sm:px-[11px] sm:text-[0.8rem] ${

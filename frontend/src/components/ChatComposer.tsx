@@ -94,7 +94,7 @@ export function ChatComposer({
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           maxLength={MAX_LENGTH}
-          placeholder="Tulis pertanyaan seputar perkuliahan, praktikum, atau magang..."
+          placeholder="Tanya seputar kesehatan mental (Bahasa Indonesia atau Inggris)..."
           aria-label="Ketik pertanyaan"
         />
         <div className="flex items-center justify-between gap-3">

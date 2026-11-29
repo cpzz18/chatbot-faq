@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chatbot FAQ Prodi TI — Praktikum & Magang</title>
+  <title>Chatbot FAQ Kesehatan Mental — Kaggle Dataset + RAG</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -235,8 +235,8 @@
   <div class="app">
     <header>
       <div>
-        <h1>Chatbot FAQ Prodi TI (RAG Mini + LLM)</h1>
-        <p>Tanya jawab seputar Prodi Teknologi Informasi, Praktikum Lab, &amp; Magang</p>
+        <h1>Asisten FAQ Kesehatan Mental (RAG + LLM)</h1>
+        <p>Tanya jawab edukasi kesehatan mental berbasis dataset terbuka Kaggle (ID &amp; EN)</p>
       </div>
       <div class="header-actions">
         <span class="pill">{{ faq_count }} Entri FAQ</span>
@@ -255,7 +255,7 @@
       {% if not history %}
         <div class="empty-state" id="empty-state">
           <strong>Selamat datang!</strong><br />
-          Ajukan pertanyaan tentang perkuliahan Prodi TI, tata tertib &amp; penilaian praktikum, atau syarat &amp; alur magang/PKL.
+          Ajukan pertanyaan tentang konsep kesehatan mental, terapi/pengobatan, dukungan diri, atau adiksi (dalam Bahasa Indonesia maupun Inggris).
         </div>
       {% else %}
         {% for item in history %}
@@ -287,7 +287,7 @@
         id="message-input"
         name="message"
         maxlength="500"
-        placeholder="Ketik pertanyaan seputar Prodi TI, praktikum, atau magang..."
+        placeholder="Tanya seputar kesehatan mental (Bahasa Indonesia atau Inggris)..."
         autocomplete="off"
         required
       />
@@ -410,7 +410,7 @@
         headers: { "X-CSRFToken": csrfToken },
       });
       messagesEl.innerHTML =
-        '<div class="empty-state" id="empty-state"><strong>Percakapan direset.</strong><br />Silakan ajukan pertanyaan baru seputar Prodi TI, praktikum, atau magang.</div>';
+        '<div class="empty-state" id="empty-state"><strong>Percakapan direset.</strong><br />Silakan ajukan pertanyaan baru seputar kesehatan mental.</div>';
     });
 
     scrollToBottom();

@@ -7,10 +7,10 @@ import {
 import type { ApiKeyConfig, ChatMessage } from "../types/chat";
 
 const DEFAULT_QUICK_PROMPTS = [
-  "Apa visi dan misi Prodi TI PNM?",
-  "Syarat & alur magang PKL",
-  "Tata tertib praktikum lab",
-  "Info akreditasi & Tugas Akhir",
+  "Apa perbedaan psikiater dan psikolog?",
+  "Apa beda sedih biasa dan depresi?",
+  "Apa saja tanda bahaya gangguan mental?",
+  "Apa perbedaan terapi CBT dan DBT?",
 ];
 
 export interface UseChatSessionResult {
@@ -116,6 +116,9 @@ export function useChatSession(): UseChatSessionResult {
             provider: res.provider,
             sources: res.sources,
             cached: res.cached,
+            is_crisis: res.is_crisis,
+            predicted_category: res.predicted_category,
+            category_confidence: res.category_confidence,
           },
         ]);
       } catch (err) {

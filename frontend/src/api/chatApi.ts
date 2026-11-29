@@ -2,6 +2,7 @@ import type {
   ApiKeyConfig,
   ChatApiResponse,
   ChatStateResponse,
+  EvaluationReportResponse,
   FaqListResponse,
 } from "../types/chat";
 
@@ -95,6 +96,10 @@ export function fetchChatState(): Promise<ChatStateResponse> {
 
 export function fetchFaqs(): Promise<FaqListResponse> {
   return deduplicatedGet<FaqListResponse>("/api/faqs/");
+}
+
+export function fetchEvaluationReport(): Promise<EvaluationReportResponse> {
+  return deduplicatedGet<EvaluationReportResponse>("/api/evaluation/");
 }
 
 export async function sendChatMessage(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiKeyModal } from "./components/ApiKeyModal";
 import { ChatComposer } from "./components/ChatComposer";
 import { ChatMessageBubble } from "./components/ChatMessageBubble";
+import { EvaluationModal } from "./components/EvaluationModal";
 import { FaqSidebar } from "./components/FaqSidebar";
 import { HeaderBar } from "./components/HeaderBar";
 import { useChatSession } from "./hooks/useChatSession";
@@ -9,17 +10,17 @@ import { useFaqCatalog } from "./hooks/useFaqCatalog";
 import "./App.css";
 
 const WELCOME_HEADLINES = [
-  { wave: true, text: "Ada yang ingin ditanyakan seputar perkuliahan TI?" },
-  { wave: false, text: "Cek praktikum lab, magang PKL, dan kurikulum semester." },
-  { wave: false, text: "Panduan SIAKAD, syarat Tugas Akhir, hingga akreditasi." },
-  { wave: false, text: "Informasi resmi layanan akademik D-III TI PNM." },
+  { wave: true, text: "Ada pertanyaan seputar kesehatan mental?" },
+  { wave: false, text: "Tanyakan gejala, terapi, dukungan diri, hingga adiksi." },
+  { wave: false, text: "Ketik pertanyaan dalam Bahasa Indonesia atau Inggris." },
+  { wave: false, text: "Jawaban berdasar 98 referensi FAQ terbuka Kaggle." },
 ];
 
 const QUICK_PROMPTS = [
-  "Apa visi dan misi Prodi TI PNM?",
-  "Syarat & alur magang PKL",
-  "Tata tertib praktikum lab",
-  "Info akreditasi & Tugas Akhir",
+  "Apa perbedaan psikiater dan psikolog?",
+  "Apa beda sedih biasa dan depresi?",
+  "Apa saja tanda bahaya gangguan mental?",
+  "Apa perbedaan terapi CBT dan DBT?",
 ];
 
 export function App() {
@@ -50,6 +51,7 @@ export function App() {
     typeof window !== "undefined" ? window.innerWidth >= 768 : true
   );
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState<boolean>(false);
+  const [evaluationModalOpen, setEvaluationModalOpen] = useState<boolean>(false);
   const [headlineIndex, setHeadlineIndex] = useState<number>(0);
   const [typedCount, setTypedCount] = useState<number>(0);
 
@@ -105,6 +107,7 @@ export function App() {
         isSending={isSending}
         apiKeyConfig={apiKeyConfig}
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        onOpenEvaluationModal={() => setEvaluationModalOpen(true)}
         onOpenApiKeyModal={() => setApiKeyModalOpen(true)}
         onClearSession={() => void clearSession()}
       />
@@ -184,8 +187,8 @@ export function App() {
                     </span>
                   </h1>
 
-                  <p className="m-0 max-w-[440px] text-[0.78rem] leading-[1.45] text-text-muted sm:text-[0.84rem]">
-                    Pusat informasi perkuliahan, jadwal praktikum laboratorium, dan pedoman magang mahasiswa D-III TI PNM.
+                  <p className="m-0 max-w-[460px] text-[0.78rem] leading-[1.45] text-text-muted sm:text-[0.84rem]">
+                    Asisten edukasi kesehatan mental berbasis dataset Kaggle (98 FAQ). Informasi bersifat edukatif dan tidak menggantikan konsultasi profesional.
                   </p>
                 </div>
 
@@ -222,7 +225,7 @@ export function App() {
                     aria-live="polite"
                   >
                     <div className="px-0.5 text-[0.72rem] font-semibold text-text-muted">
-                      Asisten TI
+                      Asisten Kesehatan Mental
                     </div>
                     <div className="inline-flex w-auto items-center gap-2.5 rounded-[16px] rounded-bl-[4px] border border-border-subtle bg-bg-surface px-[18px] py-3 text-[0.94rem] leading-[1.65] text-text-secondary shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
                       <div
@@ -259,6 +262,11 @@ export function App() {
         currentConfig={apiKeyConfig}
         onSave={setApiKeyConfig}
         onClose={() => setApiKeyModalOpen(false)}
+      />
+
+      <EvaluationModal
+        open={evaluationModalOpen}
+        onClose={() => setEvaluationModalOpen(false)}
       />
     </div>
   );

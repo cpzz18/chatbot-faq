@@ -11,7 +11,8 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from faq.services.cache import get_active_faqs_cached, get_cache_version
+from faq.services.cache import get_active_faqs_cached, get_faqs_etag
+from faq.services.evaluation import run_rag_evaluation
 from faq.services.llm import (
     SUPPORTED_PROVIDERS,
     generate_rag_answer,
@@ -25,12 +26,12 @@ MAX_SESSION_HISTORY = 20
 MAX_API_KEY_LENGTH = 256
 
 QUICK_PROMPTS = [
-    "Bagaimana status akreditasi dan profil Prodi D-III TI PNM?",
-    "Apa saja mata kuliah utama dan struktur kurikulum Prodi TI?",
-    "Apa saja 4 profil lulusan dan prospek kerja Prodi TI?",
-    "Apa saja syarat akademik mengambil Magang / PKL?",
-    "Apa saja fasilitas laboratorium komputer di Prodi TI PNM?",
-    "Bagaimana tata tertib di dalam laboratorium komputer TI?",
+    "Apa perbedaan psikiater dan psikolog?",
+    "Apa beda sedih biasa dan depresi?",
+    "Apa saja tanda bahaya gangguan mental?",
+    "Apa perbedaan terapi CBT dan DBT?",
+    "Cara mengatasi kesepian & jaga koneksi sosial",
+    "What causes mental illness?",
 ]
 
 
@@ -298,6 +299,9 @@ def chat_api(request):
             "provider": result.get("provider"),
             "sources": result["sources"],
             "cached": result.get("cached", False),
+            "is_crisis": result.get("is_crisis", False),
+            "predicted_category": result.get("predicted_category"),
+            "category_confidence": result.get("category_confidence", 0.0),
         }
     )
     request.session["chat_history"] = history[-MAX_SESSION_HISTORY:]
@@ -328,9 +332,9 @@ def reset_chat_api(request):
 
 @require_GET
 def faq_list_api(request):
-    """Kembalikan daftar FAQ aktif dari Cache-Aside dengan ETag dan HTTP Caching."""
+    """Kembalikan daftar FAQ aktif dari Cache-Aside dengan ETag berbasis hash konten dan HTTP Caching."""
     req_id = _get_request_id(request)
-    etag = f'"faq-v{get_cache_version()}"'
+    etag = get_faqs_etag()
 
     if request.headers.get("If-None-Match") == etag:
         response = HttpResponse(status=304)
@@ -344,6 +348,7 @@ def faq_list_api(request):
             "id": item["id"],
             "category": item["category"],
             "question": item["question"],
+            "keywords": item.get("keywords", ""),
             "source": item["source"],
         }
         for item in get_active_faqs_cached()
@@ -359,4 +364,21 @@ def faq_list_api(request):
     response["ETag"] = etag
     response["Cache-Control"] = "public, max-age=30, stale-while-revalidate=60"
     response["X-Request-ID"] = req_id
+    return response
+
+
+@require_GET
+def evaluation_api(request):
+    """Kembalikan metadata dataset Kaggle, distribusi kategori, dan hasil evaluasi kasus uji RAG."""
+    req_id = _get_request_id(request)
+    report = run_rag_evaluation()
+    response = JsonResponse(
+        {
+            "status": "success",
+            "request_id": req_id,
+            **report,
+        }
+    )
+    response["X-Request-ID"] = req_id
+    response["Cache-Control"] = "public, max-age=60"
     return response

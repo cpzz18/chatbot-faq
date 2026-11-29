@@ -57,7 +57,7 @@ export function FaqSidebar({
         <div className="flex flex-col gap-2.5 border-b border-border-subtle p-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[0.72rem] font-semibold tracking-[0.06em] text-text-muted uppercase">
-            Topik FAQ Prodi TI
+            Topik FAQ Kesehatan Mental
           </span>
           <button
             type="button"
